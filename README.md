@@ -1,35 +1,44 @@
-# Big Data w marketingu – LAB 1 (ćwiczenia 41–60)
+# Big Data w marketingu - LAB 1 (zadania 41-60) - wersja 4
 
-Wersja 3 aplikacji Streamlit: 20 ćwiczeń, po trzy zadania praktyczne na każde ćwiczenie, wyjaśnienia funkcji Pythona oraz wyniki, wykresy i interpretacja.
+Aplikacja edukacyjna Streamlit: 20 cwiczen, po 3 modyfikacje kazdego (60 zadan).
 
-## Publikacja w Streamlit Community Cloud
+## Co nowego w wersji 4
 
-1. W repozytorium `Firulet/big-data-marketing-lab` zastąp pięć plików: `app.py`, `engine.py`, `exercises.json`, `requirements.txt`, `README.md`.
-2. Zatwierdź zmiany przyciskiem **Commit changes** (na istniejącej gałęzi `main`).
-3. Community Cloud automatycznie wdroży nową wersję z `app.py`. W razie potrzeby wybierz **Reboot app** z menu zarządzania aplikacją.
-4. Gdy przeglądarka pokazuje poprzedni stan, odśwież stronę, a w razie potrzeby otwórz nową kartę.
+- Naprawiono wyswietlanie `pd.Interval` i indeksow kategorialnych (w tym wszystkie warianty cwiczenia 43) w tabelach i wykresach Streamlit.
+- Rozszerzono mini-slownik o terminy dotyczace danego cwiczenia oraz pelny slownik: test A/B, hipoteza, randomizacja, grupa kontrolna, istotnosc statystyczna, kwartyle, wyciek informacji itd.
+- Dodano raport odpowiedzi w DOCX: dane studenta, zadania, zmodyfikowany kod, uruchomienia, wyniki i wlasne interpretacje.
+- Dodano liczniki ukonczonych odpowiedzi i uruchomien, osobna sekcje pobierania raportu przy zadaniu 60.
+- Dodano zapis postepow do pliku JSON oraz pozniejsze przywracanie. Odpowiedzi przechowywane sa w sesji przegladarki, **nie** w bazie danych aplikacji.
+- Zachowano obsluge danych UCI, CSV i syntetycznych. Wersja publiczna nie wykonuje dowolnego kodu uzytkownika - oblicza zatwierdzone warianty.
 
-## Nowości w wersji 3
+## Pliki na GitHubie
 
-- Puste lub nieprawidłowo zachowane pole kodu jest inicjalizowane kodem bazowym **przed** utworzeniem widżetu.
-- Reset edytora wykorzystuje callback wykonany **przed** ponownym rysowaniem widżetu; nie przepisuje `session_state` po instancjacji.
-- Nie wymuszamy jasnych kolorów tła. Streamlit ustala wygląd dla motywów **Light**, **Dark** i **System**.
-- Przy węższych ekranach kolumny przechodzą do układu pionowego, zmniejszają się marginesy, a wykresy z wieloma kategoriami są poziome.
-- Bezpieczeństwo: wpisany kod nie jest wykonywany na serwerze. Aplikacja rozpoznaje z góry przygotowane warianty i oblicza je poprzez zaufane funkcje.
+Wglownym katalogu repozytorium umiesc:
 
-## Uruchomienie lokalne
+- `app.py`
+- `engine.py`
+- `exercises.json`
+- `requirements.txt`
+- `README.md`
 
-```bash
-python -m pip install -r requirements.txt
-python -m streamlit run app.py
-```
+Aplikacja wdrozona w Streamlit Community Cloud powinna wskazywac `app.py` jako glowny plik.
 
-## Krótka lista testów po wdrożeniu
+## Raport do przeslania prowadzacej
 
-1. W ćwiczeniu 41 i w trybie **Demo** kod powinien pokazać się automatycznie.
-2. Skasuj kod w edytorze, przejdź do innego ćwiczenia i wróć; możesz również użyć **Przywróć kod**. Nie powinno być wyjątku `StreamlitWidgetAlreadyInstantiatedError`.
-3. Zmień kod zgodnie z poziomem 1 i wybierz **Sprawdź i uruchom**.
-4. Sprawdź Light/Dark/System (menu aplikacji, w prawym górnym rogu), szczególnie legendy, teksty i wykresy.
-5. Zweryfikuj telefon (iOS Safari/Android Chrome), tablet (iPad Safari/Android Chrome), szerokości pionowe i poziome, rozwijanie menu bocznego oraz poziome przewijanie szerokich tabel.
+W panelu bocznym wpisz imie, nazwisko i grupe. Po kazdym zadaniu uruchom kod i wpisz wlasna interpretacje. Odpowiedzi zapisuja sie automatycznie w biezacej sesji. Po zadaniu 60 uzyj przycisku **Pobierz wszystkie odpowiedzi - DOCX**. Raport zawiera zadania z interpretacja lub uruchomionym kodem oraz wykaz zadan bez zapisu.
 
-**Ograniczenia:** Zdalny zbiór UCI wymaga internetu. Dane demonstracyjne są syntetyczne. Aplikacja wspiera ustrukturyzowane modyfikacje, nie wykonuje dowolnego Pythona wpisanego przez użytkownika. Aktualizacja została sprawdzona statycznie i testami obliczeniowymi, a nie pełnym testem przeglądarkowym na wszystkich urządzeniach.
+Jesli praca trwa dlugo, wybierz **Zapisz postepy (.json)**. Aby kontynuowac na kolejnym spotkaniu, wybierz **Przywroc postepy z pliku**, wgraj JSON i kliknij **Wczytaj zapisane postepy**. Raport DOCX wysylany jest przez uczestnika; aplikacja nie wysyla go automatycznie.
+
+## Ograniczenia i bezpieczenstwo
+
+- Wyniki statystyczne pochodza z danych historycznych lub z jawnie oznaczonego trybu demo. Nie oznaczaja automatycznie przyczynowosci.
+- Zadanie 60 nie uruchamia testu A/B, ale pokazuje jak przygotowac hipoteze do pozniejszego eksperymentu.
+- Streamlit Community Cloud moze wznowic aplikacje lub wyczyscic sesje - zapisuj kopie postepow.
+- Nie przetestowano wygladu we wszystkich przegladarkach urzadzen mobilnych, dlatego po wdrozeniu warto sprawdzic telefon i tablet.
+
+## Wersja 5 – czytelność kodu
+
+- Kolorowy edytor Ace z numeracją linii i auto-wcięciami; jasny/ciemny motyw edytora.
+- Kod wyjściowy i wszystkie 60 wariantów poleceń sformatowane z zachowaniem drzewa składniowego Python.
+- Reset edytora działa przez zmianę klucza komponentu, bez modyfikowania aktywnego widgetu.
+- Dodano zależność `streamlit-ace` w `requirements.txt`.
