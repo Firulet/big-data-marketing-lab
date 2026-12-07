@@ -1,0 +1,356 @@
+[
+  {
+    "number": 41,
+    "title": "Zawód a zakładanie lokaty",
+    "goal": "Porównujemy, które kategorie zawodowe częściej decydowały się na lokatę terminową po telefonicznej kampanii banku. Sprawdzamy zarazem liczbę kontaktów i liczbę zapisów. ✏️",
+    "change": "Zamień .sort_values('procent',ascending=False) na .sort_values('n',ascending=False) . Uruchom komórkę ponownie, a następnie porównaj oba wyniki. 🔍",
+    "question": "Czy kategoria o najwyższej konwersji jest również najliczniejsza? Dlaczego ranking zależy od wybranej miary? 💡",
+    "tip": "Sortowanie według procentu premiuje skuteczność względną, a według n wielkość grupy.",
+    "guide": [
+      "df['konwersja'] = (df['y'] == 'yes').astype(int) — zamieniamy zapis na lokatę na 1, brak zapisu na 0.",
+      "groupby(job) — dzielimy rekordy na grupy, by obliczyć dla każdej osobne wyniki.",
+      "agg() — liczymy kilka statystyk jednocześnie, np. liczbę rekordów ( size ), zapisy ( sum ) i konwersję ( mean ).",
+      "lambda x: — krótka funkcja licząca wynik osobno dla każdej grupy; x to wartości w aktualnej grupie.",
+      "sort_values() — porządkujemy wyniki; ascending=False oznacza kolejność malejącą.",
+      "display() — pokazujemy wynikową tabelę w notebooku.",
+      "Interpretacja: każda 1 oznacza zapis na lokatę terminową; udział lub procent zapisów trzeba odnosić do liczby rekordów w danej grupie, a nie do wszystkich mieszkańców Portugalii."
+    ],
+    "code": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ndisplay(df.groupby('job')['konwersja'].agg(n='size', zapisy='sum', procent=lambda x: round(100*x.mean(),1)).sort_values('procent',ascending=False))",
+    "changed": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ndisplay(df.groupby('job')['konwersja'].agg(n='size', zapisy='sum', procent=lambda x: round(100*x.mean(),1)).sort_values('n',ascending=False))"
+  },
+  {
+    "number": 42,
+    "title": "Wykształcenie i stan cywilny",
+    "goal": "Sprawdzamy, czy odsetek zapisów na lokatę różni się między poziomami wykształcenia, a po zmianie - między kategoriami stanu cywilnego. ✏️",
+    "change": "W groupby('education') zmień education na marital . Uruchom komórkę ponownie, a następnie porównaj oba wyniki. 🔍",
+    "question": "Jak wiek, sytuacja rodzinna czy dochody mogą współwystępować z kategoriami? 💡",
+    "tip": "Różnica między grupami nie dowodzi wpływu wykształcenia ani stanu cywilnego.",
+    "guide": [
+      "df['konwersja'] = (df['y'] == 'yes').astype(int) — zamieniamy zapis na lokatę na 1, brak zapisu na 0.",
+      "groupby(education) — dzielimy rekordy na grupy, by obliczyć dla każdej osobne wyniki.",
+      "agg() — liczymy kilka statystyk jednocześnie, np. liczbę rekordów ( size ), zapisy ( sum ) i konwersję ( mean ).",
+      "lambda x: — krótka funkcja licząca wynik osobno dla każdej grupy; x to wartości w aktualnej grupie.",
+      "display() — pokazujemy wynikową tabelę w notebooku.",
+      "Interpretacja: każda 1 oznacza zapis na lokatę terminową; udział lub procent zapisów trzeba odnosić do liczby rekordów w danej grupie, a nie do wszystkich mieszkańców Portugalii."
+    ],
+    "code": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ndisplay(df.groupby('education')['konwersja'].agg(n='size', procent=lambda x:round(100*x.mean(),1)))",
+    "changed": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ndisplay(df.groupby('marital')['konwersja'].agg(n='size', procent=lambda x:round(100*x.mean(),1)))"
+  },
+  {
+    "number": 43,
+    "title": "Wiek: tworzymy segmenty",
+    "goal": "Dzielimy klientów banku na przedziały wieku, by porównać, jak często w każdej grupie zapisywano się na lokatę. ✏️",
+    "change": "W pd.cut(df['age'], [0,29,44,59,120]) zamień 29 na 34 . Uruchom komórkę ponownie, a następnie porównaj oba wyniki. 🔍",
+    "question": "Którzy klienci zmienią grupę i jak może to wpłynąć na wyniki? 💡",
+    "tip": "Granice przedziałów wybiera analityk; sama zmiana granicy nie zmienia zachowań klientów.",
+    "guide": [
+      "df['konwersja'] = (df['y'] == 'yes').astype(int) — zamieniamy zapis na lokatę na 1, brak zapisu na 0.",
+      "pd.cut() — tworzymy przedziały liczbowe, np. grupy wieku albo czasu rozmowy.",
+      "groupby(grupa_wieku) — dzielimy rekordy na grupy, by obliczyć dla każdej osobne wyniki.",
+      "agg() — liczymy kilka statystyk jednocześnie, np. liczbę rekordów ( size ), zapisy ( sum ) i konwersję ( mean ).",
+      "display() — pokazujemy wynikową tabelę w notebooku.",
+      "Interpretacja: każda 1 oznacza zapis na lokatę terminową; udział lub procent zapisów trzeba odnosić do liczby rekordów w danej grupie, a nie do wszystkich mieszkańców Portugalii."
+    ],
+    "code": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ndf['grupa_wieku'] = pd.cut(df['age'], [0,29,44,59,120])\ndisplay(df.groupby('grupa_wieku', observed=True)['konwersja'].agg(['size','mean']))",
+    "changed": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ndf['grupa_wieku'] = pd.cut(df['age'], [0,34,44,59,120])\ndisplay(df.groupby('grupa_wieku', observed=True)['konwersja'].agg(['size','mean']))"
+  },
+  {
+    "number": 44,
+    "title": "Stan cywilny a konwersja",
+    "goal": "Porównujemy zapisy na lokatę między kategoriami stanu cywilnego. Następnie powtarzamy analizę według kredytu mieszkaniowego. ✏️",
+    "change": "W groupby('marital') zmień marital na housing . Uruchom komórkę ponownie, a następnie porównaj oba wyniki. 🔍",
+    "question": "Czy różnice między kategoriami pozwalają przewidywać decyzję konkretnej osoby? 💡",
+    "tip": "Wyniki zagregowane opisują grupy, a nie każdą osobę należącą do grupy.",
+    "guide": [
+      "df['konwersja'] = (df['y'] == 'yes').astype(int) — zamieniamy zapis na lokatę na 1, brak zapisu na 0.",
+      "groupby(marital) — dzielimy rekordy na grupy, by obliczyć dla każdej osobne wyniki.",
+      "agg() — liczymy kilka statystyk jednocześnie, np. liczbę rekordów ( size ), zapisy ( sum ) i konwersję ( mean ).",
+      "display() — pokazujemy wynikową tabelę w notebooku.",
+      "Interpretacja: każda 1 oznacza zapis na lokatę terminową; udział lub procent zapisów trzeba odnosić do liczby rekordów w danej grupie, a nie do wszystkich mieszkańców Portugalii."
+    ],
+    "code": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ndisplay(df.groupby('marital')['konwersja'].agg(['size','mean']))",
+    "changed": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ndisplay(df.groupby('housing')['konwersja'].agg(['size','mean']))"
+  },
+  {
+    "number": 45,
+    "title": "Kredyt mieszkaniowy i osobisty",
+    "goal": "Czy status kredytu mieszkaniowego wiąże się z zapisem na lokatę? Po zmianie sprawdzamy status kredytu osobistego. ✏️",
+    "change": "W groupby('housing') zamień housing na loan . Uruchom komórkę ponownie, a następnie porównaj oba wyniki. 🔍",
+    "question": "Czy widoczna zależność jest dowodem przyczyny? 💡",
+    "tip": "Housing to kredyt mieszkaniowy, loan to kredyt osobisty; zmienne opisują różne zobowiązania.",
+    "guide": [
+      "df['konwersja'] = (df['y'] == 'yes').astype(int) — zamieniamy zapis na lokatę na 1, brak zapisu na 0.",
+      "groupby(housing) — dzielimy rekordy na grupy, by obliczyć dla każdej osobne wyniki.",
+      "agg() — liczymy kilka statystyk jednocześnie, np. liczbę rekordów ( size ), zapisy ( sum ) i konwersję ( mean ).",
+      "display() — pokazujemy wynikową tabelę w notebooku.",
+      "Interpretacja: każda 1 oznacza zapis na lokatę terminową; udział lub procent zapisów trzeba odnosić do liczby rekordów w danej grupie, a nie do wszystkich mieszkańców Portugalii."
+    ],
+    "code": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ndisplay(df.groupby('housing')['konwersja'].agg(['size','mean']))",
+    "changed": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ndisplay(df.groupby('loan')['konwersja'].agg(['size','mean']))"
+  },
+  {
+    "number": 46,
+    "title": "Kanał kontaktu i miesiąc",
+    "goal": "Porównujemy skuteczność rodzajów telefonicznego kontaktu z klientami banku, a następnie konwersję w miesiącach kampanii. ✏️",
+    "change": "Zmień groupby('contact') na groupby('month') . Uruchom komórkę ponownie, a następnie porównaj oba wyniki. 🔍",
+    "question": "Jak wybór klientów i moment kampanii mogą tłumaczyć różnice? 💡",
+    "tip": "To nie jest porównanie telefonu z e-mailem: contact oznacza kategorie kontaktu telefonicznego.",
+    "guide": [
+      "df['konwersja'] = (df['y'] == 'yes').astype(int) — zamieniamy zapis na lokatę na 1, brak zapisu na 0.",
+      "groupby(contact) — dzielimy rekordy na grupy, by obliczyć dla każdej osobne wyniki.",
+      "agg() — liczymy kilka statystyk jednocześnie, np. liczbę rekordów ( size ), zapisy ( sum ) i konwersję ( mean ).",
+      "display() — pokazujemy wynikową tabelę w notebooku.",
+      "Interpretacja: każda 1 oznacza zapis na lokatę terminową; udział lub procent zapisów trzeba odnosić do liczby rekordów w danej grupie, a nie do wszystkich mieszkańców Portugalii."
+    ],
+    "code": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ndisplay(df.groupby('contact')['konwersja'].agg(['size','mean']))",
+    "changed": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ndisplay(df.groupby('month')['konwersja'].agg(['size','mean']))"
+  },
+  {
+    "number": 47,
+    "title": "Saldo rachunku: kwartyle i kwintyle",
+    "goal": "Dzielimy klientów według salda rachunku na cztery grupy zbliżone liczebnością i liczymy udział zapisów na lokatę. ✏️",
+    "change": "W pd.qcut(..., 4, labels=['Q1','Q2','Q3','Q4']) zmień 4 na 5 i etykiety na ['Q1','Q2','Q3','Q4','Q5'] . Uruchom komórkę ponownie, a następnie porównaj oba wyniki. 🔍",
+    "question": "Czy podział na pięć grup zmienia obserwowaną zależność? 💡",
+    "tip": "qcut dzieli według rozkładu wartości; rank(method=\"first\") rozstrzyga remisy, aby otrzymać grupy.",
+    "guide": [
+      "df['konwersja'] = (df['y'] == 'yes').astype(int) — zamieniamy zapis na lokatę na 1, brak zapisu na 0.",
+      "pd.qcut() — dzielimy rozkład na grupy o możliwie podobnej liczebności.",
+      "rank(method='first') — szeregujemy obserwacje, rozstrzygając jednakowe wartości według kolejności wystąpienia.",
+      "groupby(saldo_grupa) — dzielimy rekordy na grupy, by obliczyć dla każdej osobne wyniki.",
+      "agg() — liczymy kilka statystyk jednocześnie, np. liczbę rekordów ( size ), zapisy ( sum ) i konwersję ( mean ).",
+      "display() — pokazujemy wynikową tabelę w notebooku.",
+      "Interpretacja: każda 1 oznacza zapis na lokatę terminową; udział lub procent zapisów trzeba odnosić do liczby rekordów w danej grupie, a nie do wszystkich mieszkańców Portugalii."
+    ],
+    "code": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ndf['saldo_grupa'] = pd.qcut(df['balance'].rank(method='first'), 4, labels=['Q1','Q2','Q3','Q4'])\ndisplay(df.groupby('saldo_grupa', observed=True)['konwersja'].agg(['size','mean']))",
+    "changed": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ndf['saldo_grupa'] = pd.qcut(df['balance'].rank(method='first'), 5, labels=['Q1','Q2','Q3','Q4','Q5'])\ndisplay(df.groupby('saldo_grupa', observed=True)['konwersja'].agg(['size','mean']))"
+  },
+  {
+    "number": 48,
+    "title": "Wynik poprzedniej kampanii",
+    "goal": "Sprawdzamy, czy wcześniejszy wynik kontaktów marketingowych był związany z zapisem na lokatę w analizowanej kampanii. ✏️",
+    "change": "Zmień groupby('poutcome') na groupby('contact') . Uruchom komórkę ponownie, a następnie porównaj oba wyniki. 🔍",
+    "question": "Jak rozumieć unknown w poutcome i contact? 💡",
+    "tip": "Poutcome opisuje wynik poprzedniej kampanii. Unknown oznacza brak znanej kategorii, nie brak sukcesu.",
+    "guide": [
+      "df['konwersja'] = (df['y'] == 'yes').astype(int) — zamieniamy zapis na lokatę na 1, brak zapisu na 0.",
+      "groupby(poutcome) — dzielimy rekordy na grupy, by obliczyć dla każdej osobne wyniki.",
+      "agg() — liczymy kilka statystyk jednocześnie, np. liczbę rekordów ( size ), zapisy ( sum ) i konwersję ( mean ).",
+      "display() — pokazujemy wynikową tabelę w notebooku.",
+      "Interpretacja: każda 1 oznacza zapis na lokatę terminową; udział lub procent zapisów trzeba odnosić do liczby rekordów w danej grupie, a nie do wszystkich mieszkańców Portugalii."
+    ],
+    "code": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ndisplay(df.groupby('poutcome')['konwersja'].agg(['size','mean']))",
+    "changed": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ndisplay(df.groupby('contact')['konwersja'].agg(['size','mean']))"
+  },
+  {
+    "number": 49,
+    "title": "Ile razy kontaktowano się z klientem?",
+    "goal": "Badamy liczbę kontaktów w bieżącej kampanii i procent rekordów zakończonych zapisem na lokatę. ✏️",
+    "change": "W filtrze df['campaign']<=6 zmień 6 na 10 . Uruchom komórkę ponownie, a następnie porównaj oba wyniki. 🔍",
+    "question": "Dlaczego większa liczba kontaktów nie musi powodować niższej konwersji? 💡",
+    "tip": "Z klientami, którzy początkowo nie zdecydowali się na lokatę, bank mógł kontaktować się częściej.",
+    "guide": [
+      "df['konwersja'] = (df['y'] == 'yes').astype(int) — zamieniamy zapis na lokatę na 1, brak zapisu na 0.",
+      "Filtrowanie df[warunek] — zachowujemy tylko rekordy spełniające podane warunki.",
+      "groupby(campaign) — dzielimy rekordy na grupy, by obliczyć dla każdej osobne wyniki.",
+      "agg() — liczymy kilka statystyk jednocześnie, np. liczbę rekordów ( size ), zapisy ( sum ) i konwersję ( mean ).",
+      "display() — pokazujemy wynikową tabelę w notebooku.",
+      "Interpretacja: każda 1 oznacza zapis na lokatę terminową; udział lub procent zapisów trzeba odnosić do liczby rekordów w danej grupie, a nie do wszystkich mieszkańców Portugalii."
+    ],
+    "code": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ndisplay(df[df['campaign']<=6].groupby('campaign')['konwersja'].agg(['size','mean']))",
+    "changed": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ndisplay(df[df['campaign']<=10].groupby('campaign')['konwersja'].agg(['size','mean']))"
+  },
+  {
+    "number": 50,
+    "title": "Czas rozmowy a zapis na lokatę",
+    "goal": "Porównujemy wynik kampanii między kategoriami czasu trwania rozmowy telefonicznej. Czas ten znamy dopiero po przeprowadzeniu kontaktu. ✏️",
+    "change": "W bins=[-1,60,180,360,10000] zamień 60 na 90 ; zmień też etykiety '0-60' na '0-90' i '61-180' na '91-180' . Uruchom komórkę ponownie, a następnie porównaj oba wyniki. 🔍",
+    "question": "Dlaczego duration nie nadaje się do przewidywania konwersji przed rozpoczęciem rozmowy? 💡",
+    "tip": "To przykład wycieku danych (data leakage), gdy informacja jest dostępna dopiero po zdarzeniu.",
+    "guide": [
+      "df['konwersja'] = (df['y'] == 'yes').astype(int) — zamieniamy zapis na lokatę na 1, brak zapisu na 0.",
+      "pd.cut() — tworzymy przedziały liczbowe, np. grupy wieku albo czasu rozmowy.",
+      "groupby(czas_grupa) — dzielimy rekordy na grupy, by obliczyć dla każdej osobne wyniki.",
+      "agg() — liczymy kilka statystyk jednocześnie, np. liczbę rekordów ( size ), zapisy ( sum ) i konwersję ( mean ).",
+      "display() — pokazujemy wynikową tabelę w notebooku.",
+      "Interpretacja: każda 1 oznacza zapis na lokatę terminową; udział lub procent zapisów trzeba odnosić do liczby rekordów w danej grupie, a nie do wszystkich mieszkańców Portugalii."
+    ],
+    "code": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ndf['czas_grupa'] = pd.cut(df['duration'], bins=[-1,60,180,360,10000], labels=['0-60','61-180','181-360','361+'])\ndisplay(df.groupby('czas_grupa', observed=True)['konwersja'].agg(['size','mean']))",
+    "changed": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ndf['czas_grupa'] = pd.cut(df['duration'], bins=[-1,90,180,360,10000], labels=['0-90','91-180','181-360','361+'])\ndisplay(df.groupby('czas_grupa', observed=True)['konwersja'].agg(['size','mean']))"
+  },
+  {
+    "number": 51,
+    "title": "Ranking segmentów i liczby zapisów",
+    "goal": "Porównujemy zawody, liczbę rekordów, zapisy na lokatę i procent konwersji w jednej tabeli. ✏️",
+    "change": "Wykonaj zmianę z oryginalnego polecenia: job na education . Uruchom komórkę ponownie, a następnie porównaj oba wyniki. 🔍",
+    "question": "Co lepiej opisuje sukces: liczba zapisów czy procent konwersji? 💡",
+    "tip": "Najlepiej interpretować obie miary łącznie.",
+    "guide": [
+      "df['konwersja'] = (df['y'] == 'yes').astype(int) — zamieniamy zapis na lokatę na 1, brak zapisu na 0.",
+      "groupby(job) — dzielimy rekordy na grupy, by obliczyć dla każdej osobne wyniki.",
+      "agg() — liczymy kilka statystyk jednocześnie, np. liczbę rekordów ( size ), zapisy ( sum ) i konwersję ( mean ).",
+      "lambda x: — krótka funkcja licząca wynik osobno dla każdej grupy; x to wartości w aktualnej grupie.",
+      "display() — pokazujemy wynikową tabelę w notebooku.",
+      "Interpretacja: każda 1 oznacza zapis na lokatę terminową; udział lub procent zapisów trzeba odnosić do liczby rekordów w danej grupie, a nie do wszystkich mieszkańców Portugalii."
+    ],
+    "code": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ndisplay(df.groupby('job')['konwersja'].agg(liczba='size', zapisy='sum', procent=lambda x:round(100*x.mean(),1)))",
+    "changed": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ndisplay(df.groupby('education')['konwersja'].agg(liczba='size', zapisy='sum', procent=lambda x:round(100*x.mean(),1)))"
+  },
+  {
+    "number": 52,
+    "title": "Minimalna liczebność segmentu",
+    "goal": "Sprawdzamy ranking konwersji wśród kategorii zawodowych po odfiltrowaniu grup o liczebności mniejszej niż 1000 rekordów. ✏️",
+    "change": "Wykonaj zmianę z oryginalnego polecenia: 1000 na 2000 . Uruchom komórkę ponownie, a następnie porównaj oba wyniki. 🔍",
+    "question": "Czy lider rankingu zmieni się po podniesieniu progu liczebności? 💡",
+    "tip": "Filtr liczebności może wykluczyć atrakcyjnie wyglądające, ale niewielkie segmenty.",
+    "guide": [
+      "df['konwersja'] = (df['y'] == 'yes').astype(int) — zamieniamy zapis na lokatę na 1, brak zapisu na 0.",
+      "groupby(job) — dzielimy rekordy na grupy, by obliczyć dla każdej osobne wyniki.",
+      "agg() — liczymy kilka statystyk jednocześnie, np. liczbę rekordów ( size ), zapisy ( sum ) i konwersję ( mean ).",
+      "sort_values() — porządkujemy wyniki; ascending=False oznacza kolejność malejącą.",
+      "display() — pokazujemy wynikową tabelę w notebooku.",
+      "Interpretacja: każda 1 oznacza zapis na lokatę terminową; udział lub procent zapisów trzeba odnosić do liczby rekordów w danej grupie, a nie do wszystkich mieszkańców Portugalii."
+    ],
+    "code": "df['konwersja'] = (df['y'] == 'yes').astype(int)\nt=df.groupby('job')['konwersja'].agg(liczba='size', procent='mean')\ndisplay(t[t['liczba']>=1000].sort_values('procent', ascending=False))",
+    "changed": "df['konwersja'] = (df['y'] == 'yes').astype(int)\nt=df.groupby('job')['konwersja'].agg(liczba='size', procent='mean')\ndisplay(t[t['liczba']>=2000].sort_values('procent', ascending=False))"
+  },
+  {
+    "number": 53,
+    "title": "Największe grupy klientów",
+    "goal": "Wyszukujemy najliczniej reprezentowane kategorie wykształcenia w bazie kontaktów banku. ✏️",
+    "change": "Wykonaj zmianę z oryginalnego polecenia: 3 na 2 . Uruchom komórkę ponownie, a następnie porównaj oba wyniki. 🔍",
+    "question": "Czy największa grupa musi przynosić najwyższą konwersję? 💡",
+    "tip": "Liczebność grupy nie jest tym samym co jej współczynnik konwersji.",
+    "guide": [
+      "df['konwersja'] = (df['y'] == 'yes').astype(int) — zamieniamy zapis na lokatę na 1, brak zapisu na 0.",
+      "groupby(education) — dzielimy rekordy na grupy, by obliczyć dla każdej osobne wyniki.",
+      "nlargest() — wybieramy wskazaną liczbę największych wyników.",
+      "print() — wyświetlamy wynik obliczenia.",
+      "Interpretacja: każda 1 oznacza zapis na lokatę terminową; udział lub procent zapisów trzeba odnosić do liczby rekordów w danej grupie, a nie do wszystkich mieszkańców Portugalii."
+    ],
+    "code": "df['konwersja'] = (df['y'] == 'yes').astype(int)\nt=df.groupby('education').size().nlargest(3)\nprint(t)",
+    "changed": "df['konwersja'] = (df['y'] == 'yes').astype(int)\nt=df.groupby('education').size().nlargest(2)\nprint(t)"
+  },
+  {
+    "number": 54,
+    "title": "Które zawody przynoszą najwięcej zapisów?",
+    "goal": "Porównujemy bezwzględną liczbę zapisów na lokatę według zawodu, zamiast samych procentów. ✏️",
+    "change": "Wykonaj zmianę z oryginalnego polecenia: job na month . Uruchom komórkę ponownie, a następnie porównaj oba wyniki. 🔍",
+    "question": "Czym różni się ranking liczby zapisów od rankingu konwersji? 💡",
+    "tip": "Duża grupa może generować więcej zapisów mimo niższego procentu sukcesu.",
+    "guide": [
+      "df['konwersja'] = (df['y'] == 'yes').astype(int) — zamieniamy zapis na lokatę na 1, brak zapisu na 0.",
+      "groupby(job) — dzielimy rekordy na grupy, by obliczyć dla każdej osobne wyniki.",
+      "sort_values() — porządkujemy wyniki; ascending=False oznacza kolejność malejącą.",
+      "display() — pokazujemy wynikową tabelę w notebooku.",
+      "Interpretacja: każda 1 oznacza zapis na lokatę terminową; udział lub procent zapisów trzeba odnosić do liczby rekordów w danej grupie, a nie do wszystkich mieszkańców Portugalii."
+    ],
+    "code": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ndisplay(df.groupby('job')['konwersja'].sum().sort_values(ascending=False))",
+    "changed": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ndisplay(df.groupby('month')['konwersja'].sum().sort_values(ascending=False))"
+  },
+  {
+    "number": 55,
+    "title": "Segmenty przekraczające próg konwersji",
+    "goal": "Wybieramy kategorie wykształcenia, w których odsetek zapisów na lokatę przekracza ustalony próg, początkowo 12%. ✏️",
+    "change": "Wykonaj zmianę z oryginalnego polecenia: 0.12 na 0.15 . Uruchom komórkę ponownie, a następnie porównaj oba wyniki. 🔍",
+    "question": "Ile kategorii zostaje po zwiększeniu progu konwersji z 12% do 15%? 💡",
+    "tip": "Próg jest decyzją analityka: podniesienie go może usunąć część segmentów z tabeli.",
+    "guide": [
+      "df['konwersja'] = (df['y'] == 'yes').astype(int) — zamieniamy zapis na lokatę na 1, brak zapisu na 0.",
+      "groupby(education) — dzielimy rekordy na grupy, by obliczyć dla każdej osobne wyniki.",
+      "agg() — liczymy kilka statystyk jednocześnie, np. liczbę rekordów ( size ), zapisy ( sum ) i konwersję ( mean ).",
+      "display() — pokazujemy wynikową tabelę w notebooku.",
+      "Interpretacja: każda 1 oznacza zapis na lokatę terminową; udział lub procent zapisów trzeba odnosić do liczby rekordów w danej grupie, a nie do wszystkich mieszkańców Portugalii."
+    ],
+    "code": "df['konwersja'] = (df['y'] == 'yes').astype(int)\nt=df.groupby('education')['konwersja'].agg(liczba='size', odsetek='mean')\ndisplay(t[t['odsetek']>0.12])",
+    "changed": "df['konwersja'] = (df['y'] == 'yes').astype(int)\nt=df.groupby('education')['konwersja'].agg(liczba='size', odsetek='mean')\ndisplay(t[t['odsetek']>0.15])"
+  },
+  {
+    "number": 56,
+    "title": "Różnica między grupami w punktach procentowych",
+    "goal": "Porównujemy konwersję wśród klientów z kredytem mieszkaniowym i bez kredytu. ✏️",
+    "change": "Wykonaj zmianę z oryginalnego polecenia: housing na loan . Uruchom komórkę ponownie, a następnie porównaj oba wyniki. 🔍",
+    "question": "Dlaczego różnicę procentów podajemy w punktach procentowych? 💡",
+    "tip": "14% minus 8% to 6 punktów procentowych, nie 6% względnej zmiany.",
+    "guide": [
+      "df['konwersja'] = (df['y'] == 'yes').astype(int) — zamieniamy zapis na lokatę na 1, brak zapisu na 0.",
+      "groupby(housing) — dzielimy rekordy na grupy, by obliczyć dla każdej osobne wyniki.",
+      "mean() — średnia z wartości 0/1 daje udział zapisów na lokatę.",
+      "print() — wyświetlamy wynik obliczenia.",
+      "Interpretacja: każda 1 oznacza zapis na lokatę terminową; udział lub procent zapisów trzeba odnosić do liczby rekordów w danej grupie, a nie do wszystkich mieszkańców Portugalii."
+    ],
+    "code": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ns=df.groupby('housing')['konwersja'].mean()*100\nprint('Różnica pp:', round(s.max()-s.min(),2))",
+    "changed": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ns=df.groupby('loan')['konwersja'].mean()*100\nprint('Różnica pp:', round(s.max()-s.min(),2))"
+  },
+  {
+    "number": 57,
+    "title": "Segment określony przez wiek",
+    "goal": "Filtrujemy klientów w określonym wieku i sprawdzamy liczebność oraz procent zapisów na lokatę. ✏️",
+    "change": "W warunku wieku zmień 30 na 45 oraz 44 na 59 . Uruchom komórkę ponownie, a następnie porównaj oba wyniki. 🔍",
+    "question": "Jak zmienia się liczebność grupy i jej konwersja? 💡",
+    "tip": "Porównujemy inne grupy osób, a nie zmianę zachowania tych samych klientów.",
+    "guide": [
+      "df['konwersja'] = (df['y'] == 'yes').astype(int) — zamieniamy zapis na lokatę na 1, brak zapisu na 0.",
+      "Filtrowanie df[warunek] — zachowujemy tylko rekordy spełniające podane warunki.",
+      "mean() — średnia z wartości 0/1 daje udział zapisów na lokatę.",
+      "print() — wyświetlamy wynik obliczenia.",
+      "Interpretacja: każda 1 oznacza zapis na lokatę terminową; udział lub procent zapisów trzeba odnosić do liczby rekordów w danej grupie, a nie do wszystkich mieszkańców Portugalii."
+    ],
+    "code": "df['konwersja'] = (df['y'] == 'yes').astype(int)\nd=df[(df['age'] >= 30) & (df['age'] <= 44)]\nprint('Liczba:',len(d),'Konwersja:',round(100*d['konwersja'].mean(),1),'%')",
+    "changed": "df['konwersja'] = (df['y'] == 'yes').astype(int)\nd=df[(df['age'] >= 45) & (df['age'] <= 59)]\nprint('Liczba:',len(d),'Konwersja:',round(100*d['konwersja'].mean(),1),'%')"
+  },
+  {
+    "number": 58,
+    "title": "Wizualizacja końcowa",
+    "goal": "Tworzymy ranking konwersji według zawodu na wykresie. Po zmianie analizujemy poziomy wykształcenia. ✏️",
+    "change": "W groupby('job') zmień job na education . Uruchom komórkę ponownie, a następnie porównaj oba wyniki. 🔍",
+    "question": "Który rodzaj wykresu najlepiej pokazuje różnice między kategoriami? 💡",
+    "tip": "Wykres powinien jasno wskazywać, że oś przedstawia procent zapisów na lokatę.",
+    "guide": [
+      "df['konwersja'] = (df['y'] == 'yes').astype(int) — zamieniamy zapis na lokatę na 1, brak zapisu na 0.",
+      "groupby(job) — dzielimy rekordy na grupy, by obliczyć dla każdej osobne wyniki.",
+      "mean() — średnia z wartości 0/1 daje udział zapisów na lokatę.",
+      "sort_values() — porządkujemy wyniki; ascending=False oznacza kolejność malejącą.",
+      "plot() — tworzymy wykres na podstawie wyliczonych wyników.",
+      "Interpretacja: każda 1 oznacza zapis na lokatę terminową; udział lub procent zapisów trzeba odnosić do liczby rekordów w danej grupie, a nie do wszystkich mieszkańców Portugalii."
+    ],
+    "code": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ns=df.groupby('job')['konwersja'].mean().mul(100).sort_values(ascending=False)\ns.plot.bar(figsize=(9,3), title='Odsetek zapisów wg zawodu'); plt.ylabel('%'); plt.show()",
+    "changed": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ns=df.groupby('education')['konwersja'].mean().mul(100).sort_values(ascending=False)\ns.plot.bar(figsize=(9,3), title='Odsetek zapisów wg zawodu'); plt.ylabel('%'); plt.show()"
+  },
+  {
+    "number": 59,
+    "title": "Kanały kontaktu a historia kampanii",
+    "goal": "Zestawiamy liczbę kontaktów, zapisów i konwersję według rodzaju kontaktu telefonicznego. ✏️",
+    "change": "W groupby('contact') zmień contact na poutcome . Uruchom komórkę ponownie, a następnie porównaj oba wyniki. 🔍",
+    "question": "Dlaczego kategoria unknown wymaga ostrożności? 💡",
+    "tip": "Unknown w historii poprzedniej kampanii nie jest równoznaczne z jej porażką.",
+    "guide": [
+      "df['konwersja'] = (df['y'] == 'yes').astype(int) — zamieniamy zapis na lokatę na 1, brak zapisu na 0.",
+      "groupby(contact) — dzielimy rekordy na grupy, by obliczyć dla każdej osobne wyniki.",
+      "agg() — liczymy kilka statystyk jednocześnie, np. liczbę rekordów ( size ), zapisy ( sum ) i konwersję ( mean ).",
+      "lambda x: — krótka funkcja licząca wynik osobno dla każdej grupy; x to wartości w aktualnej grupie.",
+      "display() — pokazujemy wynikową tabelę w notebooku.",
+      "Interpretacja: każda 1 oznacza zapis na lokatę terminową; udział lub procent zapisów trzeba odnosić do liczby rekordów w danej grupie, a nie do wszystkich mieszkańców Portugalii."
+    ],
+    "code": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ndisplay(df.groupby('contact')['konwersja'].agg(rekordy='size', zapisy='sum', procent=lambda x:round(x.mean()*100,2)))",
+    "changed": "df['konwersja'] = (df['y'] == 'yes').astype(int)\ndisplay(df.groupby('poutcome')['konwersja'].agg(rekordy='size', zapisy='sum', procent=lambda x:round(x.mean()*100,2)))"
+  },
+  {
+    "number": 60,
+    "title": "Hipoteza i test A/B",
+    "goal": "Na podstawie historycznych segmentów formułujemy hipotezę o skuteczności przyszłej komunikacji lokat bankowych. ✏️",
+    "change": "W groupby('education') zmień education na job . Uruchom komórkę ponownie, a następnie porównaj oba wyniki. 🔍",
+    "question": "Jak powinna wyglądać grupa kontrolna w przyszłym teście A/B? 💡",
+    "tip": "Grupa kontrolna otrzyma dotychczasową komunikację, testowa nową; losowy przydział pomaga badać efekt.",
+    "guide": [
+      "df['konwersja'] = (df['y'] == 'yes').astype(int) — zamieniamy zapis na lokatę na 1, brak zapisu na 0.",
+      "groupby(education) — dzielimy rekordy na grupy, by obliczyć dla każdej osobne wyniki.",
+      "agg() — liczymy kilka statystyk jednocześnie, np. liczbę rekordów ( size ), zapisy ( sum ) i konwersję ( mean ).",
+      "lambda x: — krótka funkcja licząca wynik osobno dla każdej grupy; x to wartości w aktualnej grupie.",
+      "sort_values() — porządkujemy wyniki; ascending=False oznacza kolejność malejącą.",
+      "display() — pokazujemy wynikową tabelę w notebooku.",
+      "Interpretacja: każda 1 oznacza zapis na lokatę terminową; udział lub procent zapisów trzeba odnosić do liczby rekordów w danej grupie, a nie do wszystkich mieszkańców Portugalii."
+    ],
+    "code": "df['konwersja'] = (df['y'] == 'yes').astype(int)\nt=df.groupby('education')['konwersja'].agg(liczba='size',procent=lambda x:round(100*x.mean(),1))\ndisplay(t.sort_values('procent',ascending=False))",
+    "changed": "df['konwersja'] = (df['y'] == 'yes').astype(int)\nt=df.groupby('job')['konwersja'].agg(liczba='size',procent=lambda x:round(100*x.mean(),1))\ndisplay(t.sort_values('procent',ascending=False))"
+  }
+]
