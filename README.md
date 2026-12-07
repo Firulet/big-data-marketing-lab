@@ -1,22 +1,20 @@
 # Big Data w marketingu – LAB 1 (ćwiczenia 41–60)
 
-Dwu-panelowa aplikacja edukacyjna Streamlit oparta na oryginalnym notebooku użytkownika. Po lewej kod Pythona do modyfikacji i słowniczek, po prawej tabela wyników, wykres i miejsce na interpretację.
+Dwupanelowa aplikacja Streamlit: po lewej kod Python do modyfikacji, po prawej tabela wyników, wykres i zadania interpretacyjne. Wszystkie 20 ćwiczeń ma **3 poziomy modyfikacji** (60 zadań praktycznych) plus możliwość uruchomienia wersji wyjściowej.
 
-## Uruchomienie lokalne
+## Uruchamianie
 
 ```bash
 pip install -r requirements.txt
 streamlit run app.py
 ```
 
-## Publikacja na Streamlit Community Cloud
+Publikacja: wrzuć pliki `app.py`, `engine.py`, `exercises.json`, `requirements.txt` i `README.md` bezpośrednio do głównego katalogu repozytorium GitHub, następnie w Streamlit Community Cloud wybierz `app.py` i gałąź `main`.
 
-1. Umieść `app.py`, `engine.py`, `exercises.json` i `requirements.txt` w repozytorium GitHub.
-2. W Streamlit Community Cloud wybierz repozytorium oraz plik główny `app.py`.
-3. Aplikacja domyślnie pobiera rzeczywiste dane UCI. Jeśli sieć nie działa, można wgrać `bank-full.csv` lub użyć **wyraźnie oznaczonego syntetycznego demo**.
+## Jak działa sprawdzanie
 
-## Bezpieczeństwo
+Kod wpisywany przez użytkownika nie jest wykonywany na serwerze. Aplikacja porównuje jego składnię z przygotowanymi wariantami, a wyniki oblicza bezpieczną, wbudowaną logiką. Z tego względu nie wszystkie dowolne modyfikacje kodu są obsługiwane. Każde zadanie ma przykład poprawnej modyfikacji do podejrzenia.
 
-W publicznej aplikacji **nie wykonuje się dowolnego kodu wpisanego przez użytkownika**. Edytor rozpoznaje syntaktycznie oryginalną wersję kodu i konkretną zmianę wskazaną przez polecenie ćwiczenia. Po rozpoznaniu wykonuje odpowiadające jej, zaufane obliczenia na DataFrame. Inne zmiany nie są uruchamiane. To świadomy kompromis pozwalający ćwiczyć modyfikację kodu bez otwierania serwera na wykonywanie nieograniczonego Pythona.
+Przycisk „Przywróć kod” korzysta z callbacku, dzięki czemu nie modyfikuje stanu edytora po jego utworzeniu i nie powoduje `StreamlitWidgetAlreadyInstantiatedError`.
 
-Wyniki są przeznaczone do nauki interpretacji, nie do wnioskowania przyczynowego.
+Dane domyślne: rzeczywisty zbiór UCI Bank Marketing pobierany podczas działania, lub własny `bank-full.csv`. Zapasowe dane syntetyczne są wyraźnie oznaczone jako demonstracyjne, nie są zastępczymi prawdziwymi obserwacjami.

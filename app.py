@@ -10,7 +10,7 @@ import zipfile
 import pandas as pd
 import streamlit as st
 import plotly.express as px
-from engine import variant_of, compute, interpreted
+from engine import match_variant, compute_for_variant, interpreted
 
 BASE=Path(__file__).parent
 EXERCISES=json.loads((BASE/'exercises.json').read_text(encoding='utf-8'))
@@ -106,80 +106,110 @@ exercise=BY_NUMBER[number]
 st.markdown(f'## {number}. {exercise["title"]}')
 st.info(f'**Cel analizy:** {exercise["goal"]}')
 
-left,right=st.columns([1.04,1],gap='large')
-key=f'editor_{number}'
-if key not in st.session_state:
-    st.session_state[key]=exercise['code']
+# Callbacks run before widgets instantiate; never mutate text_area key after creation.
+def reset_code(editor_key, initial_code, result_key):
+    st.session_state[editor_key] = initial_code
+    st.session_state.pop(result_key, None)
 
+left,right=st.columns([1.06,1],gap='large')
 with left:
-    st.markdown('### 1 · Kod Pythona')
-    st.markdown(f'**Twoje zadanie:** {exercise["change"]}')
-    code=st.text_area('Edytuj kod',key=key,height=265,label_visibility='collapsed')
-    controls=st.columns(2)
-    run=controls[0].button('▶ Sprawdź i uruchom',type='primary',use_container_width=True)
-    if controls[1].button('↺ Przywróć kod',use_container_width=True):
-        st.session_state[key]=exercise['code'];st.rerun()
-    with st.expander('📘 Jak czytać kod? – krok po kroku',expanded=False):
+    st.markdown('### 1 · Python: ćwicz i modyfikuj')
+    task=st.radio('Wybierz zadanie',exercise['variants'],
+        format_func=lambda v:f'{v["label"]} ({v["level"]})',
+        key=f'task_{number}')
+    selected=task['id']
+    result_key=f'result_{number}_{selected}'
+    st.markdown('**Twoje zadanie:** '+task['instruction'])
+    editor_key=f'editor_{number}_{selected}'
+    if editor_key not in st.session_state:
+        st.session_state[editor_key]=exercise['code']
+    code=st.text_area('Edytuj kod Python',key=editor_key,height=220)
+    buttons=st.columns(2)
+    run=buttons[0].button('▶ Sprawdź i uruchom',type='primary',use_container_width=True,key=f'run_{number}_{selected}')
+    buttons[1].button('↺ Przywróć kod',use_container_width=True,
+        key=f'reset_{number}_{selected}',
+        on_click=reset_code,args=(editor_key,exercise['code'],result_key))
+    with st.expander('💡 Pokaż przykładową poprawną modyfikację'):
+        st.code(task['target_code'],language='python')
+    with st.expander('📘 Jak czytać kod? – krok po kroku'):
         for step in exercise['guide']:
             st.markdown(f'• {step}')
     with st.expander('📖 Mini-słownik',expanded=False):
-        st.markdown('''**`df`** — tabela danych (DataFrame).  
+        st.markdown("""**`df`** — tabela danych (DataFrame).  
 **`groupby()`** — podział na grupy.  
 **`agg()`** — zbiorcze obliczenia.  
 **`size`** — liczba kontaktów/rekordów.  
 **`sum`** — liczba zapisów dla wartości 0–1.  
-**`mean`** — udział zapisów dla wartości 0–1.  
+**`mean`** — proporcja zapisów dla wartości 0–1.  
 **`lambda`** — krótka funkcja.  
 **`pd.cut()`** — przedziały liczbowe.  
 **`pd.qcut()`** — grupy kwantylowe.  
+**`rank()`** — rangi.  
 **`sort_values()`** — sortowanie.  
+**`query()`** — filtrowanie tabeli wyników.  
 **`nlargest()`** — wybór najwyższych wartości.  
-**`&`** — logiczne „i”.''')
+**`head()`** — pierwsze wiersze.  
+**`&`** — logiczne „i”.""")
 
 with right:
-    st.markdown('### 2 · Wyniki i interpretacja')
+    st.markdown('### 2 · Wyniki, wizualizacja i interpretacja')
     if run:
-        mode=variant_of(code,exercise)
-        if mode is None:
-            st.warning('Ten tryb bezpiecznego laboratorium obsługuje oryginalny kod i zmianę wskazaną w poleceniu. Sprawdź nazwy kolumn, parametry i składnię. Inne skrypty nie są wykonywane na serwerze.')
-            st.session_state.pop(f'result_{number}',None)
+        matched=match_variant(code,exercise)
+        if matched not in ('original', selected):
+            st.warning('Kod nie jest jeszcze zgodny z wybranym zadaniem. Sprawdź polecenie albo rozwiń przykład rozwiązania. Dowolny kod użytkownika nie jest wykonywany na serwerze.')
+            st.session_state.pop(result_key,None)
         else:
-            st.session_state[f'result_{number}']=mode
-    mode=st.session_state.get(f'result_{number}')
+            st.session_state[result_key]=matched
+    mode=st.session_state.get(result_key)
+    if mode is not None and match_variant(code,exercise)!=mode:
+        st.info('Kod został zmieniony od ostatniego uruchomienia. Kliknij ponownie „Sprawdź i uruchom”.')
+        st.session_state.pop(result_key,None)
+        mode=None
     if mode is None:
-        st.markdown('Wprowadź zmianę w kodzie i kliknij **Sprawdź i uruchom**, aby zobaczyć dane.')
+        st.markdown('Uruchom kod wyjściowy lub zmień go zgodnie z poleceniem i kliknij **Sprawdź i uruchom**.')
     else:
-        if variant_of(code,exercise)!=mode:
-            st.info('Kod został zmieniony od ostatniego uruchomienia. Kliknij ponownie „Sprawdź i uruchom”.')
         try:
-            result,metric,kind=compute(data,number,mode=='modified')
-            st.caption('Tryb: '+('po zmianie kodu' if mode=='modified' else 'kod początkowy'))
-            st.dataframe(result.reset_index(),hide_index=True,use_container_width=True,height=min(330,80+35*max(2,len(result))))
+            result,metric,kind=compute_for_variant(data,number,mode)
+            st.caption('Wykonano: '+('wersję wyjściową' if mode=='original' else 'modyfikację z zadania'))
+            st.dataframe(result.reset_index(),hide_index=True,use_container_width=True,height=min(335,75+34*max(2,len(result))))
             if number==56 and not result.empty:
                 st.metric('Różnica konwersji',f'{result["różnica_pp"].iloc[0]:.2f} p.p.')
-            if not result.empty:
+            if not result.empty and len(result)<100:
                 chart_df=result.reset_index()
-                x=chart_df.columns[0]
+                index_columns=result.index.nlevels
+                if index_columns==1:
+                    x=chart_df.columns[0]
+                else:
+                    x='Segment'
+                    chart_df[x]=chart_df.iloc[:,:index_columns].astype(str).agg(' / '.join,axis=1)
                 vals=chart_df[metric]
-                if kind=='ratio':chart_df['konwersja (%)']=vals*100; y='konwersja (%)'
+                if kind=='ratio':
+                    chart_df['Konwersja (%)']=vals*100; y='Konwersja (%)'
                 else:y=metric
                 fig=px.bar(chart_df,x=x,y=y,color_discrete_sequence=['#147eac'],text_auto='.1f' if kind!='count' else True)
-                fig.update_layout(height=310,margin=dict(l=12,r=12,t=25,b=15),xaxis_title='',yaxis_title=('Konwersja (%)' if kind!='count' else 'Liczba'),paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)')
+                fig.update_layout(height=335,margin=dict(l=12,r=12,t=25,b=15),xaxis_title='',yaxis_title=('Konwersja (%)' if kind!='count' else 'Liczba'),paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)')
                 st.plotly_chart(fig,use_container_width=True)
-                st.caption(interpreted(result,metric,kind))
-                if mode=='modified':
-                    st.success('Zastosowano zmianę z polecenia. Zwróć uwagę, co zmieniło się względem wersji początkowej.')
+            st.caption(interpreted(result,metric,kind))
+            if mode!='original':
+                st.success('Modyfikacja została rozpoznana. Porównaj ją z kodem wyjściowym.')
+                with st.expander('🔍 Porównaj z wersją wyjściową'):
+                    baseline,bmetric,bkind=compute_for_variant(data,number,'original')
+                    st.markdown('**Wynik przed zmianą**')
+                    st.dataframe(baseline.reset_index(),hide_index=True,use_container_width=True,height=220)
+                    st.markdown('**Interpretacja zmiany**')
+                    st.write('Sprawdź, czy zmienił się podział grup, próg wyboru, czy jedynie kolejność rankingu. Porównaj liczebności i mianowniki.')
+                    st.caption(interpreted(baseline,bmetric,bkind))
         except Exception as e:
             st.error('Nie udało się obliczyć wyników dla tych danych. '+str(e))
-
     st.markdown('#### 🔎 Zinterpretuj wynik')
-    st.markdown(exercise['question'])
-    st.text_area('Twoja interpretacja (zapis w tej sesji)',key=f'answer_{number}',height=120,placeholder='Napisz 2–3 zdania: co pokazują wyniki, co się zmieniło, jakie są ograniczenia?')
+    st.markdown(task['question'])
+    answer_key=f'answer_{number}_{selected}'
+    st.text_area('Twoja interpretacja (zapis w tej sesji)',key=answer_key,height=130,placeholder='Napisz 2–3 zdania: co pokazują wyniki, co się zmieniło, jakie są ograniczenia?')
     with st.expander('💡 Wskazówka interpretacyjna'):
-        st.markdown(exercise['tip'])
-    if st.session_state.get(f'answer_{number}'):
-        answer=f'Ćwiczenie {number}: {exercise["title"]}\n\n'+st.session_state[f'answer_{number}']
-        st.download_button('↓ Pobierz swoją interpretację (.txt)',data=answer,file_name=f'interpretacja_{number}.txt',mime='text/plain')
+        st.markdown(task['tip'])
+    if st.session_state.get(answer_key):
+        answer=f'Ćwiczenie {number}: {exercise["title"]}\n{task["label"]}\n\n'+st.session_state[answer_key]
+        st.download_button('↓ Pobierz swoją interpretację (.txt)',data=answer,file_name=f'interpretacja_{number}_{selected}.txt',mime='text/plain')
 
 st.divider()
 with st.expander('O danych, metodzie i ograniczeniach'):
