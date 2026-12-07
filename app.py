@@ -17,6 +17,7 @@ from docx import Document
 from docx.shared import Cm, Pt, RGBColor
 import plotly.express as px
 from engine import match_variant, compute_for_variant, interpreted
+from variable_dictionary import terms_for_task, category_explanations, DATA_SOURCE_URL
 
 BASE=Path(__file__).parent
 EXERCISES=json.loads((BASE/'exercises.json').read_text(encoding='utf-8'))
@@ -28,6 +29,12 @@ st.markdown("""<style>
 .block-container {max-width: 1540px; padding-top: 1.3rem; padding-bottom: 2rem;}
 h1,h2,h3 {letter-spacing: -.02em; overflow-wrap: anywhere;}
 [data-testid="stWidgetLabel"] {overflow-wrap: anywhere;}
+/* Educational explanation cards inherit light/dark theme tokens. */
+.guide-card, .glossary-card {border:1px solid var(--secondary-background-color, #dce5ef);background:var(--secondary-background-color, #f3f6fa); color:var(--text-color, #1d2730);padding:11px 14px;border-radius:10px;margin-bottom:9px;overflow-wrap:anywhere;line-height:1.55;}
+.guide-step {display:inline-flex;min-width:30px;justify-content:center;padding:2px 6px;border-radius:7px;background:var(--primary-color, #af3457);color:white;font-size:12px;font-weight:700;margin-right:8px;}
+.guide-detail,.glossary-card > div {padding-top:7px;line-height:1.55;}
+.guide-card code,.glossary-card code {overflow-wrap:anywhere;color:var(--primary-color, #a73458);font-size:.92em;}
+.glossary-card {border-left:4px solid var(--primary-color, #b83e55);}
 /* Ace editor uses its own font and background; do not override it with textarea CSS. */
 /* Make code and long categories readable without horizontal page overflow. */
 [data-testid="stColumn"], [data-testid="stVerticalBlock"] {min-width: 0;}
@@ -90,7 +97,7 @@ GLOSSARY = {
 KEYWORDS = {
  41: ['Konwersja','groupby()','agg()','size','sum','mean','sort_values()','lambda'],
  42: ['groupby()','agg()','Zmienna zakłócająca','Konwersja'],
- 43: ['pd.cut()','Konwersja','mean','Próg selekcji'],
+ 43: ['pd.cut()','Konwersja','mean','size'],
  44: ['mean','size','Zmienna zakłócająca'],
  45: ['Konwersja','Punkt procentowy (p.p.)','Zmienna zakłócająca'],
  46: ['Konwersja','groupby()','unknown','Korelacja a przyczynowość'],
@@ -110,6 +117,43 @@ KEYWORDS = {
  60: ['Test A/B','Hipoteza','Grupa kontrolna','Randomizacja','Istotność statystyczna','Korelacja a przyczynowość'],
 }
 
+
+
+
+def guide_card(content, number):
+    """Theme-aware decorated explanation; escape model-provided text."""
+    m=re.match(r'^\s*[•-]?\s*(.+?)\s*[—–-]\s*(.+)$', str(content))
+    if m:
+        label, explanation=m.group(1).strip(),m.group(2).strip()
+    else:
+        label, explanation=f'Krok {number}',str(content).lstrip('• ').strip()
+    def inline_code(text):
+        return re.sub(r'`([^`]+)`', lambda mm: '<code>'+html_escape(mm.group(1))+'</code>', html_escape(text))
+    return (f'<div class="guide-card"><span class="guide-step">{number:02d}</span> '
+            f'<strong><code>{html_escape(label)}</code></strong><div class="guide-detail">{inline_code(explanation)}</div></div>')
+
+
+def glossary_card(label, explanation):
+    return ('<div class="glossary-card"><b>'+html_escape(label)+'</b>'
+            '<div>'+html_escape(explanation)+'</div></div>')
+
+
+def glossary_for_task(number, selected, code, target):
+    base=list(KEYWORDS.get(number, []))
+    text=(str(code)+'\n'+str(target)).lower()
+    conditional={'pd.cut()':'pd.cut', 'pd.qcut()':'pd.qcut', 'rank()':'.rank(',
+                 'nlargest()':'nlargest(', 'sort_values()':'sort_values(',
+                 'lambda':'lambda ', 'AND (&)':' & ', 'groupby()':'groupby(',
+                 'agg()':'.agg(', 'sum':"'sum'", 'mean':"'mean'"}
+    found=[]
+    for key in base:
+        token=conditional.get(key)
+        if token is not None and token not in text: continue
+        if key in GLOSSARY and key not in found: found.append(key)
+    if number==60:
+        for term in ('Test A/B','Hipoteza','Grupa kontrolna','Randomizacja','Istotność statystyczna'):
+            if term not in found: found.append(term)
+    return found
 
 def clean_frame(table):
     """Streamlit/Arrow cannot encode pd.Interval (also categorical Interval).
@@ -263,7 +307,7 @@ def sample_data():
     # Synthetic demo data, never misrepresented as the UCI dataset.
     import numpy as np
     rng=np.random.default_rng(42)
-    n=3200
+    n=16000
     job=rng.choice(['admin.','technician','management','services','retired','student','blue-collar'],n,p=[.15,.17,.12,.19,.12,.07,.18])
     age=rng.integers(18,85,n)
     balance=rng.normal(1850,3500,n).astype(int)
@@ -276,7 +320,10 @@ def sample_data():
     marital=rng.choice(['single','married','divorced'],n,p=[.28,.6,.12])
     duration=rng.gamma(2.5,120,n).astype(int)
     campaign=rng.integers(1,13,n)
-    logit=-2.6+.004*(duration-200)+.0001*balance+.4*(poutcome=='success')+.15*(job=='retired')
+    logit=(-2.45 + .0035*(duration-200) + .00008*balance
+           + .6*(poutcome=='success') + .35*(job=='retired')
+           + .9*(education=='tertiary') + .25*(education=='secondary')
+           + .15*(housing=='no'))
     p=1/(1+np.exp(-logit))
     y=['yes' if x else 'no' for x in rng.random(n)<p]
     return pd.DataFrame(dict(age=age,job=job,marital=marital,education=education,housing=housing,loan=loan,contact=contact,month=month,poutcome=poutcome,balance=balance,campaign=campaign,duration=duration,y=y))
@@ -309,7 +356,7 @@ with st.sidebar:
     answers_done=sum(bool(r.get('answer','').strip()) for r in st.session_state['portfolio'].values())
     runs_done=sum(bool(r.get('run_mode')) for r in st.session_state['portfolio'].values())
     st.progress(min(answers_done/60,1.),text=f'Odpowiedzi: {answers_done}/60 · Uruchomienia: {runs_done}/60')
-    st.caption('Pobierz raport także w trakcie pracy. Odpowiedzi są przechowywane tylko w bieżącej sesji, dopóki nie zapiszesz kopii.')
+    st.info('Odpowiedzi i kod zapisują się automatycznie przy zmianie zadania w bieżącej sesji. Aby zachować je po zamknięciu karty, pobierz postępy JSON. Raport DOCX możesz pobrać w dowolnym momencie.')
     st.download_button('📄 Pobierz raport DOCX',
         data=build_docx_report(EXERCISES,student,st.session_state['portfolio'],st.session_state.get('last_source','nie określono')),
         file_name='LAB1_odpowiedzi_41-60.docx',mime='application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -411,17 +458,23 @@ with left:
         on_click=reset_code,args=(editor_key,exercise['code'],result_key,number,selected))
     with st.expander('💡 Pokaż przykładową poprawną modyfikację'):
         st.code(task['target_code'],language='python')
-    with st.expander('📘 Jak czytać kod? – krok po kroku'):
-        for step in exercise['guide']:
-            st.markdown(f'• {step}')
-    with st.expander('📖 Słowniczek pojęć – do bieżącego zadania'):
-        for keyword in KEYWORDS.get(number, []):
-            st.markdown(f'**{keyword}** – {GLOSSARY[keyword]}')
+    with st.expander('🎨 Jak czytać kod? – krok po kroku', expanded=False):
+        st.caption('Każdy krok odpowiada fragmentowi kodu w bieżącym ćwiczeniu.')
+        for step_number, step in enumerate(exercise['guide'], 1):
+            st.markdown(guide_card(step, step_number), unsafe_allow_html=True)
+    with st.expander('🧩 Zmienne i wartości – tylko w tym zadaniu', expanded=False):
+        st.caption('Pokazujemy wyłącznie pojęcia używane w aktualnym kodzie i wybranej modyfikacji.')
+        for definition in terms_for_task(number, code, task['target_code']):
+            st.markdown(f'**`{definition["key"]}` — {definition["name"]}** ({definition["kind"]})')
+            st.write(definition['desc'])
+            if definition.get('values'):
+                st.markdown('Wartości: '+ ' · '.join(f'`{key}` = {val}' for key,val in definition['values'].items()))
+        st.markdown(f'[Dokumentacja zbioru UCI Bank Marketing]({DATA_SOURCE_URL})')
+    with st.expander('📖 Słowniczek pojęć – tylko dla wybranego zadania'):
+        for keyword in glossary_for_task(number, selected, code, task['target_code']):
+            st.markdown(glossary_card(keyword, GLOSSARY[keyword]), unsafe_allow_html=True)
         if number==60:
-            st.info('Uwaga: w ćwiczeniu 60 analizowany jest ranking historyczny. Test A/B jest propozycją kolejnego eksperymentu, a nie działaniem wykonywanym automatycznie przez ten kod.')
-    with st.expander('📚 Pełny słownik pojęć'):
-        for keyword, explanation in GLOSSARY.items():
-            st.markdown(f'**{keyword}** – {explanation}')
+            st.info('Test A/B jest proponowanym eksperymentem, nie obliczeniem wykonywanym przez bieżący kod.')
 
 with right:
     st.markdown('### 2 · Wyniki, wizualizacja i interpretacja')
@@ -435,13 +488,16 @@ with right:
             st.session_state['portfolio'].setdefault(f'{number}_{selected}',{})['run_mode']=matched
     mode=st.session_state.get(result_key)
     old_record=st.session_state['portfolio'].get(f'{number}_{selected}',{})
-    if mode is None and old_record.get('run_mode') and old_record.get('data_source')==source:
-        mode=old_record['run_mode']
+    if mode is None and old_record.get('run_mode'):
+        # Recalculate deterministically when the source changes, instead of leaving an empty panel.
+        previous=old_record['run_mode']
+        if match_variant(code,exercise)==previous:
+            mode=previous
+            st.session_state[result_key]=mode
+    if mode is None and match_variant(code,exercise)=='original':
+        # Always present the baseline (particularly in Demo) on first entry.
+        mode='original'
         st.session_state[result_key]=mode
-    if mode is not None and old_record.get('data_source') not in (None,source):
-        st.info('Zmieniono źródło danych. Uruchom zadanie ponownie, aby zapisać nowe wyniki.')
-        st.session_state.pop(result_key,None)
-        mode=None
 
     if mode is not None and match_variant(code,exercise)!=mode:
         st.info('Kod został zmieniony od ostatniego uruchomienia. Kliknij ponownie „Sprawdź i uruchom”.')
@@ -458,7 +514,20 @@ with right:
             entry['rows']=result_export(result)
             entry['summary']=interpreted(result,metric,kind)
             st.caption('Wykonano: '+('wersję wyjściową' if mode=='original' else 'modyfikację z zadania'))
-            st.dataframe(clean_frame(result),hide_index=True,use_container_width=True,height=min(335,75+34*max(2,len(result))))
+            if result.empty:
+                st.warning('Żaden segment nie spełnia obecnych warunków na tym zbiorze. To poprawny wynik pusty – spróbuj zmniejszyć próg albo zmienić źródło danych.')
+            view=clean_frame(result)
+            st.dataframe(view,hide_index=True,use_container_width=True,height=min(335,75+34*max(2,len(result))))
+            categories=category_explanations(view)
+            with st.expander('🔤 Jak czytać nazwy w tabeli wyników?', expanded=bool(categories)):
+                if categories:
+                    for column, pairs in categories.items():
+                        st.markdown(f'**Kolumna `{column}` — {len(pairs)} widocznych kategorii:**')
+                        for raw, meaning in pairs:
+                            st.markdown(f'• `{raw}` — {meaning}')
+                else:
+                    st.write('Tabela zawiera wartości liczbowe lub przedziały. Ich definicje znajdziesz po lewej w sekcji „Co oznaczają zmienne i kategorie”.')
+
             if number==56 and not result.empty:
                 st.metric('Różnica konwersji',f'{result["różnica_pp"].iloc[0]:.2f} p.p.')
             if not result.empty and len(result)<100:
@@ -510,6 +579,7 @@ with right:
         except Exception as e:
             st.error('Nie udało się obliczyć wyników dla tych danych. '+str(e))
     st.markdown('#### 🔎 Zinterpretuj wynik')
+    st.caption('Odpowiedź zapisuje się automatycznie w bieżącej sesji także po zmianie poziomu lub ćwiczenia.')
     st.markdown(task['question'])
     answer_key=f'answer_{number}_{selected}'
     if answer_key not in st.session_state:

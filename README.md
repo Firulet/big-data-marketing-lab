@@ -42,3 +42,18 @@ Jesli praca trwa dlugo, wybierz **Zapisz postepy (.json)**. Aby kontynuowac na k
 - Kod wyjściowy i wszystkie 60 wariantów poleceń sformatowane z zachowaniem drzewa składniowego Python.
 - Reset edytora działa przez zmianę klucza komponentu, bez modyfikowania aktywnego widgetu.
 - Dodano zależność `streamlit-ace` w `requirements.txt`.
+
+## Wersja 6: znaczenie zmiennych i kategorii
+- Przy każdym ćwiczeniu 41–60 sekcja **Co oznaczają zmienne i kategorie w tym ćwiczeniu?** definiuje pola danych i ich wartości.
+- Pod tabelą wyników rozwijana legenda **Jak czytać nazwy w tabeli wyników?** automatycznie tłumaczy kategorie, np. `marital = divorced` oznacza osoby rozwiedzione **lub owdowiałe**.
+- Źródło definicji: UCI Bank Marketing, wersja `bank-full.csv` (17 kolumn). Dla własnego CSV należy zweryfikować zgodność znaczenia kategorii.
+- Dodatkowy plik `variable_dictionary.py` musi zostać wgrany razem z pozostałymi plikami na GitHub.
+
+
+## Wersja 7
+
+- Tryb Demo: 16000 spójnych rekordów syntetycznych, zróżnicowana konwersja i wystarczająca liczebność dla progów ćwiczeń.
+- Przy pierwszym wejściu pokazuje wynik kodu wyjściowego automatycznie; po zmianie źródła przelicza ostatnio rozpoznany kod.
+- Słownik zmiennych i pojęć ograniczony do aktywnego zadania, bez pełnego słownika zbiorczego.
+- Kolorowe bloki „Jak czytać kod?” z neutralnymi kolorami motywu oraz automatyczne zapisywanie odpowiedzi w obrębie sesji.
+- Dla zachowania odpowiedzi między sesjami trzeba pobrać JSON; raport DOCX zbiera wykonane zadania.
