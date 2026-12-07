@@ -1,20 +1,35 @@
 # Big Data w marketingu – LAB 1 (ćwiczenia 41–60)
 
-Dwupanelowa aplikacja Streamlit: po lewej kod Python do modyfikacji, po prawej tabela wyników, wykres i zadania interpretacyjne. Wszystkie 20 ćwiczeń ma **3 poziomy modyfikacji** (60 zadań praktycznych) plus możliwość uruchomienia wersji wyjściowej.
+Wersja 3 aplikacji Streamlit: 20 ćwiczeń, po trzy zadania praktyczne na każde ćwiczenie, wyjaśnienia funkcji Pythona oraz wyniki, wykresy i interpretacja.
 
-## Uruchamianie
+## Publikacja w Streamlit Community Cloud
+
+1. W repozytorium `Firulet/big-data-marketing-lab` zastąp pięć plików: `app.py`, `engine.py`, `exercises.json`, `requirements.txt`, `README.md`.
+2. Zatwierdź zmiany przyciskiem **Commit changes** (na istniejącej gałęzi `main`).
+3. Community Cloud automatycznie wdroży nową wersję z `app.py`. W razie potrzeby wybierz **Reboot app** z menu zarządzania aplikacją.
+4. Gdy przeglądarka pokazuje poprzedni stan, odśwież stronę, a w razie potrzeby otwórz nową kartę.
+
+## Nowości w wersji 3
+
+- Puste lub nieprawidłowo zachowane pole kodu jest inicjalizowane kodem bazowym **przed** utworzeniem widżetu.
+- Reset edytora wykorzystuje callback wykonany **przed** ponownym rysowaniem widżetu; nie przepisuje `session_state` po instancjacji.
+- Nie wymuszamy jasnych kolorów tła. Streamlit ustala wygląd dla motywów **Light**, **Dark** i **System**.
+- Przy węższych ekranach kolumny przechodzą do układu pionowego, zmniejszają się marginesy, a wykresy z wieloma kategoriami są poziome.
+- Bezpieczeństwo: wpisany kod nie jest wykonywany na serwerze. Aplikacja rozpoznaje z góry przygotowane warianty i oblicza je poprzez zaufane funkcje.
+
+## Uruchomienie lokalne
 
 ```bash
-pip install -r requirements.txt
-streamlit run app.py
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
 ```
 
-Publikacja: wrzuć pliki `app.py`, `engine.py`, `exercises.json`, `requirements.txt` i `README.md` bezpośrednio do głównego katalogu repozytorium GitHub, następnie w Streamlit Community Cloud wybierz `app.py` i gałąź `main`.
+## Krótka lista testów po wdrożeniu
 
-## Jak działa sprawdzanie
+1. W ćwiczeniu 41 i w trybie **Demo** kod powinien pokazać się automatycznie.
+2. Skasuj kod w edytorze, przejdź do innego ćwiczenia i wróć; możesz również użyć **Przywróć kod**. Nie powinno być wyjątku `StreamlitWidgetAlreadyInstantiatedError`.
+3. Zmień kod zgodnie z poziomem 1 i wybierz **Sprawdź i uruchom**.
+4. Sprawdź Light/Dark/System (menu aplikacji, w prawym górnym rogu), szczególnie legendy, teksty i wykresy.
+5. Zweryfikuj telefon (iOS Safari/Android Chrome), tablet (iPad Safari/Android Chrome), szerokości pionowe i poziome, rozwijanie menu bocznego oraz poziome przewijanie szerokich tabel.
 
-Kod wpisywany przez użytkownika nie jest wykonywany na serwerze. Aplikacja porównuje jego składnię z przygotowanymi wariantami, a wyniki oblicza bezpieczną, wbudowaną logiką. Z tego względu nie wszystkie dowolne modyfikacje kodu są obsługiwane. Każde zadanie ma przykład poprawnej modyfikacji do podejrzenia.
-
-Przycisk „Przywróć kod” korzysta z callbacku, dzięki czemu nie modyfikuje stanu edytora po jego utworzeniu i nie powoduje `StreamlitWidgetAlreadyInstantiatedError`.
-
-Dane domyślne: rzeczywisty zbiór UCI Bank Marketing pobierany podczas działania, lub własny `bank-full.csv`. Zapasowe dane syntetyczne są wyraźnie oznaczone jako demonstracyjne, nie są zastępczymi prawdziwymi obserwacjami.
+**Ograniczenia:** Zdalny zbiór UCI wymaga internetu. Dane demonstracyjne są syntetyczne. Aplikacja wspiera ustrukturyzowane modyfikacje, nie wykonuje dowolnego Pythona wpisanego przez użytkownika. Aktualizacja została sprawdzona statycznie i testami obliczeniowymi, a nie pełnym testem przeglądarkowym na wszystkich urządzeniach.

@@ -16,15 +16,34 @@ BASE=Path(__file__).parent
 EXERCISES=json.loads((BASE/'exercises.json').read_text(encoding='utf-8'))
 BY_NUMBER={x['number']:x for x in EXERCISES}
 
-st.set_page_config(page_title='Big Data w marketingu | LAB 1',page_icon='📊',layout='wide',initial_sidebar_state='expanded')
-st.markdown('''<style>
-.block-container {max-width: 1540px; padding-top: 1.4rem;}
-h1,h2,h3 {letter-spacing:-.02em;}
-.stApp {background:#f8fafc;}
-[data-testid="stSidebar"] {background:#edf4fa;}
-[data-testid="stMetric"] {background:#eef6fb;padding:12px;border-radius:12px;}
-textarea {font-family: ui-monospace, SFMono-Regular, Consolas, monospace !important;font-size:13px !important;line-height:1.55!important;}
-</style>''',unsafe_allow_html=True)
+st.set_page_config(page_title='Big Data w marketingu | LAB 1',page_icon='📊',layout='wide',initial_sidebar_state='auto')
+# Respect Streamlit's active Light/Dark/System theme. Avoid fixed light-only backgrounds.
+st.markdown("""<style>
+.block-container {max-width: 1540px; padding-top: 1.3rem; padding-bottom: 2rem;}
+h1,h2,h3 {letter-spacing: -.02em; overflow-wrap: anywhere;}
+[data-testid="stWidgetLabel"] {overflow-wrap: anywhere;}
+textarea {font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+          font-size: 13px !important; line-height: 1.55 !important;}
+/* Make code and long categories readable without horizontal page overflow. */
+[data-testid="stColumn"], [data-testid="stVerticalBlock"] {min-width: 0;}
+[data-testid="stMarkdownContainer"] {overflow-wrap: anywhere;}
+[data-testid="stDataFrame"] {max-width:100%;}
+/* Tablet and phone: code and results each receive the full viewport width. */
+@media (max-width: 1024px) {
+  .block-container {padding-left: 1rem; padding-right: 1rem; padding-top: .8rem;}
+  div[data-testid="stHorizontalBlock"] {flex-direction: column !important; gap: .85rem !important;}
+  div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+    min-width: 0 !important; width: 100% !important; flex: 1 1 auto !important;
+  }
+  textarea {font-size: 14px !important;}
+}
+@media (max-width: 480px) {
+  .block-container {padding-left: .6rem; padding-right: .6rem;}
+  h1 {font-size:1.65rem !important;}
+  h2 {font-size:1.35rem !important;}
+  h3 {font-size:1.1rem !important;}
+}
+</style>""",unsafe_allow_html=True)
 
 REQUIRED={'age','job','marital','education','housing','loan','contact','month','poutcome','balance','campaign','duration','y'}
 
@@ -108,6 +127,7 @@ st.info(f'**Cel analizy:** {exercise["goal"]}')
 
 # Callbacks run before widgets instantiate; never mutate text_area key after creation.
 def reset_code(editor_key, initial_code, result_key):
+    # Widget callbacks execute before the next render.
     st.session_state[editor_key] = initial_code
     st.session_state.pop(result_key, None)
 
@@ -121,9 +141,12 @@ with left:
     result_key=f'result_{number}_{selected}'
     st.markdown('**Twoje zadanie:** '+task['instruction'])
     editor_key=f'editor_{number}_{selected}'
-    if editor_key not in st.session_state:
-        st.session_state[editor_key]=exercise['code']
-    code=st.text_area('Edytuj kod Python',key=editor_key,height=220)
+    # Migration / recovery: older deployments could save an empty string in this key.
+    # Set the value BEFORE st.text_area is created, never after instantiation.
+    if not isinstance(st.session_state.get(editor_key), str) or not st.session_state[editor_key].strip():
+        st.session_state[editor_key] = exercise['code']
+    code=st.text_area('Edytuj kod Python',key=editor_key,height=270,
+                      help='Edytuj kod. Po zmianie użyj „Sprawdź i uruchom”. Kod wykonują tylko sprawdzone warianty ćwiczeń.')
     buttons=st.columns(2)
     run=buttons[0].button('▶ Sprawdź i uruchom',type='primary',use_container_width=True,key=f'run_{number}_{selected}')
     buttons[1].button('↺ Przywróć kod',use_container_width=True,
@@ -186,9 +209,30 @@ with right:
                 if kind=='ratio':
                     chart_df['Konwersja (%)']=vals*100; y='Konwersja (%)'
                 else:y=metric
-                fig=px.bar(chart_df,x=x,y=y,color_discrete_sequence=['#147eac'],text_auto='.1f' if kind!='count' else True)
-                fig.update_layout(height=335,margin=dict(l=12,r=12,t=25,b=15),xaxis_title='',yaxis_title=('Konwersja (%)' if kind!='count' else 'Liczba'),paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)')
-                st.plotly_chart(fig,use_container_width=True)
+                # Horizontal bars keep long category names legible on phones.
+                horizontal = len(chart_df) > 5 or any(len(str(v))>13 for v in chart_df[x])
+                if horizontal:
+                    chart_df=chart_df.sort_values(y,ascending=True)
+                    fig=px.bar(chart_df,x=y,y=x,orientation='h',
+                               text=y if kind!='count' else None)
+                    fig.update_layout(xaxis_title=('Konwersja (%)' if kind!='count' else 'Liczba'),
+                                      yaxis_title='',height=min(790,max(320,35*len(chart_df)+110)))
+                    fig.update_yaxes(automargin=True)
+                else:
+                    fig=px.bar(chart_df,x=x,y=y,
+                               text=y if kind!='count' else None)
+                    fig.update_layout(xaxis_title='',
+                                      yaxis_title=('Konwersja (%)' if kind!='count' else 'Liczba'),
+                                      height=345)
+                    fig.update_xaxes(automargin=True)
+                fig.update_traces(texttemplate='%{text:.1f}' if kind!='count' else '%{text}',
+                                  textposition='outside',cliponaxis=False)
+                fig.update_layout(margin=dict(l=12,r=22,t=30,b=20),
+                                  paper_bgcolor='rgba(0,0,0,0)',
+                                  plot_bgcolor='rgba(0,0,0,0)',
+                                  autosize=True)
+                st.plotly_chart(fig,use_container_width=True,theme='streamlit',
+                                config={'displayModeBar':False,'responsive':True})
             st.caption(interpreted(result,metric,kind))
             if mode!='original':
                 st.success('Modyfikacja została rozpoznana. Porównaj ją z kodem wyjściowym.')
