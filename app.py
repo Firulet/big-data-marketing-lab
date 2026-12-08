@@ -530,42 +530,55 @@ with right:
 
             if number==56 and not result.empty:
                 st.metric('Różnica konwersji',f'{result["różnica_pp"].iloc[0]:.2f} p.p.')
-            if not result.empty and len(result)<100:
+            # One consistent horizontal bar-chart design for EVERY exercise and variant.
+            # Never switch chart orientation by label length or the number of segments.
+            # Only the measured values/categories are updated after editing the code.
+            st.markdown('**Wizualizacja wyników**')
+            if not result.empty:
                 chart_df=clean_frame(result)
                 index_columns=result.index.nlevels
                 if index_columns==1:
-                    x=chart_df.columns[0]
+                    group_col=chart_df.columns[0]
+                    chart_df['Segment']=chart_df[group_col].astype(str)
                 else:
-                    x='Segment'
-                    chart_df[x]=chart_df.iloc[:,:index_columns].astype(str).agg(' / '.join,axis=1)
-                vals=chart_df[metric]
+                    chart_df['Segment']=chart_df.iloc[:,:index_columns].astype(str).agg(' / '.join,axis=1)
+                chart_df['Wartość']=pd.to_numeric(chart_df[metric],errors='coerce')
                 if kind=='ratio':
-                    chart_df['Konwersja (%)']=vals*100; y='Konwersja (%)'
-                else:y=metric
-                # Horizontal bars keep long category names legible on phones.
-                horizontal = len(chart_df) > 5 or any(len(str(v))>13 for v in chart_df[x])
-                if horizontal:
-                    chart_df=chart_df.sort_values(y,ascending=True)
-                    fig=px.bar(chart_df,x=y,y=x,orientation='h',
-                               text=y if kind!='count' else None)
-                    fig.update_layout(xaxis_title=('Konwersja (%)' if kind!='count' else 'Liczba'),
-                                      yaxis_title='',height=min(790,max(320,35*len(chart_df)+110)))
+                    chart_df['Wartość']=chart_df['Wartość']*100
+                chart_df=chart_df.dropna(subset=['Wartość']).copy()
+                if not chart_df.empty:
+                    # Larger multi-index tables can have many combinations. Preserve
+                    # a useful, legible plot and allow the complete table above.
+                    max_bars=35
+                    if len(chart_df)>max_bars:
+                        chart_df=chart_df.nlargest(max_bars,'Wartość').copy()
+                        st.caption(f'Wykres przedstawia {max_bars} najwyższych wartości; komplet {len(result)} grup znajduje się w tabeli powyżej.')
+                    chart_df=chart_df.sort_values('Wartość',ascending=True)
+                    suffix='%' if kind in ('percent','ratio') else ''
+                    chart_df['Etykieta']=chart_df['Wartość'].map(
+                        lambda value: f'{value:.1f}%' if suffix else f'{value:,.0f}'.replace(',',' '))
+                    fig=px.bar(chart_df,x='Wartość',y='Segment',orientation='h',
+                               text='Etykieta',custom_data=['Etykieta'])
+                    fig.update_traces(marker_color='#4389BD',textposition='outside',
+                                      texttemplate='%{text}',cliponaxis=False,
+                                      hovertemplate='%{y}<br>Wartość: %{customdata[0]}<extra></extra>')
+                    fig.update_layout(
+                        xaxis_title=('Konwersja (%)' if kind in ('ratio','percent') else 'Liczba'),
+                        yaxis_title='',height=min(1150,max(320,35*len(chart_df)+110)),
+                        margin=dict(l=12,r=50,t=22,b=30),
+                        paper_bgcolor='rgba(0,0,0,0)',
+                        plot_bgcolor='rgba(0,0,0,0)',
+                        autosize=True,showlegend=False,
+                        font=dict(size=12))
                     fig.update_yaxes(automargin=True)
+                    fig.update_xaxes(rangemode='tozero',automargin=True)
+                    st.plotly_chart(fig,use_container_width=True,theme='streamlit',
+                                    config={'displayModeBar':False,'responsive':True},
+                                    key=f'chart_{number}_{selected}_{mode}_{source}')
                 else:
-                    fig=px.bar(chart_df,x=x,y=y,
-                               text=y if kind!='count' else None)
-                    fig.update_layout(xaxis_title='',
-                                      yaxis_title=('Konwersja (%)' if kind!='count' else 'Liczba'),
-                                      height=345)
-                    fig.update_xaxes(automargin=True)
-                fig.update_traces(texttemplate='%{text:.1f}' if kind!='count' else '%{text}',
-                                  textposition='outside',cliponaxis=False)
-                fig.update_layout(margin=dict(l=12,r=22,t=30,b=20),
-                                  paper_bgcolor='rgba(0,0,0,0)',
-                                  plot_bgcolor='rgba(0,0,0,0)',
-                                  autosize=True)
-                st.plotly_chart(fig,use_container_width=True,theme='streamlit',
-                                config={'displayModeBar':False,'responsive':True})
+                    st.info('Brak wartości liczbowych do przedstawienia na wykresie.')
+            else:
+                st.info('Brak grup spełniających warunki filtra — nie ma wartości do pokazania na wykresie.')
             st.caption(interpreted(result,metric,kind))
             if mode!='original':
                 st.success('Modyfikacja została rozpoznana. Porównaj ją z kodem wyjściowym.')

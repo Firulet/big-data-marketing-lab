@@ -57,3 +57,10 @@ Jesli praca trwa dlugo, wybierz **Zapisz postepy (.json)**. Aby kontynuowac na k
 - Słownik zmiennych i pojęć ograniczony do aktywnego zadania, bez pełnego słownika zbiorczego.
 - Kolorowe bloki „Jak czytać kod?” z neutralnymi kolorami motywu oraz automatyczne zapisywanie odpowiedzi w obrębie sesji.
 - Dla zachowania odpowiedzi między sesjami trzeba pobrać JSON; raport DOCX zbiera wykonane zadania.
+
+
+## Wersja 9 – jednolita wizualizacja
+- We wszystkich ćwiczeniach 41–60 i trzech poziomach trudności używany jest poziomy wykres słupkowy o identycznym układzie.
+- Kod wyjściowy i zmodyfikowany kod wyświetlają tę samą formę wykresu, ale z aktualnymi wartościami i kategoriami.
+- W większych zestawieniach wykres pokazuje do 35 najwyższych wartości; pełne wyniki pozostają w tabeli.
+- Puste wyniki nie powodują błędu i są jasno oznaczone.
